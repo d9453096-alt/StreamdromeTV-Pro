@@ -59,11 +59,11 @@ import javax.net.ssl.X509TrustManager
 
 class MainActivity : Activity() {
 
-    // ⚠️ QUITAR ESPACIOS EN ESTAS 4 URLS AL PEGAR EN GEANY
     private val URL_CATALOGO_VOD = "https://www.streamdrome.site/catalogo.txt"
     private val REFERER_VOD = "https://www.streamdrome.site/"
     private val URL_LISTA_VIVO = "https://www.listasxuperlatino.store/curada_app.dat"
-    private val URL_DIRECT_LINK = "https://asiafilm.org/4/174f3db474ec3f8420ab47c97653320c"
+    private val URL_DIRECT_LINK = "https://asiafilm.org/4/ad274f72f958fc48eca868de0ae512b1"
+    private val URL_CONFIG_PROMO = "https://www.listasxuperlatino.store/promo_app.txt"
 
     private lateinit var pantallaSelectorInicial: LinearLayout
     private lateinit var contenedorPrincipal: LinearLayout
@@ -1108,9 +1108,24 @@ class MainActivity : Activity() {
                 settings.domStorageEnabled = true
                 settings.userAgentString = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
                 webViewClient = WebViewClient()
-                loadUrl(URL_DIRECT_LINK)
             }
             layoutAnuncio.addView(webAnuncio)
+
+            Thread {
+                var urlFinal = URL_DIRECT_LINK
+                try {
+                    val conn = (URL("$URL_CONFIG_PROMO?t=${System.currentTimeMillis()}").openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 5000
+                        readTimeout = 5000
+                    }
+                    if (conn.responseCode == 200) {
+                        val leida = conn.inputStream.bufferedReader().readText().trim()
+                        if (leida.startsWith("http")) urlFinal = leida
+                    }
+                } catch (_: Exception) {}
+                val destino = urlFinal
+                mainHandler.post { webAnuncio.loadUrl(destino) }
+            }.start()
 
             val vistaPrevia = vistaActual
             vistaActual = "AD_VIEW"
@@ -1143,10 +1158,10 @@ class MainActivity : Activity() {
         dialogo.show()
         btnApoyar.requestFocus()
     }
+
     override fun onDestroy() {
         exoPlayer?.release()
         exoPlayer = null
         super.onDestroy()
     }
 }
-
